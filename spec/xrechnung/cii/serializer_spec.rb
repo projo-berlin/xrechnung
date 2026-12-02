@@ -141,6 +141,12 @@ RSpec.describe Xrechnung::Cii::Serializer do
     end
   end
 
+  it "states the base quantity of a line's price (BT-149, BT-150)" do
+    document.invoice_lines.first.price.base_quantity = Xrechnung::Quantity.new(100, "P1")
+
+    expect(xml).to include('<ram:BasisQuantity unitCode="P1">100.00</ram:BasisQuantity>')
+  end
+
   it "omits InvoiceReferencedDocument when the document has no billing reference" do
     expect(xml).not_to include("<ram:InvoiceReferencedDocument>")
   end
