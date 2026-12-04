@@ -110,6 +110,8 @@ module Xrechnung
           xml.ram :SpecifiedLineTradeAgreement do
             xml.ram :NetPriceProductTradePrice do
               xml.ram :ChargeAmount, line.price&.price_amount&.value_to_s
+              # BT-149/BT-150: the quantity the price applies to, e.g. a price per 100 percent
+              xml.ram :BasisQuantity, *line.price.base_quantity.xml_args if line.price&.base_quantity
             end
           end
           xml.ram :SpecifiedLineTradeDelivery do
