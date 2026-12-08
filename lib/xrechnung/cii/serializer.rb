@@ -119,10 +119,23 @@ module Xrechnung
           end
           xml.ram :SpecifiedLineTradeSettlement do
             line_trade_tax(xml, line.item&.classified_tax_category)
+            line.allowance_charges.each { |allowance_charge| line_allowance_charge(xml, allowance_charge) }
             xml.ram :SpecifiedTradeSettlementLineMonetarySummation do
               xml.ram :LineTotalAmount, line.line_extension_amount.value_to_s
             end
           end
+        end
+      end
+
+      # BG-27 INVOICE LINE ALLOWANCES / BG-28 INVOICE LINE CHARGES
+      def line_allowance_charge(xml, allowance_charge)
+        xml.ram :SpecifiedTradeAllowanceCharge do
+          xml.ram :ChargeIndicator do
+            xml.udt :Indicator, allowance_charge.charge_indicator
+          end
+          xml.ram :BasisAmount, allowance_charge.base_amount.value_to_s if allowance_charge.base_amount
+          xml.ram :ActualAmount, allowance_charge.amount.value_to_s
+          xml.ram :Reason, allowance_charge.reason if allowance_charge.reason
         end
       end
 

@@ -147,6 +147,19 @@ RSpec.describe Xrechnung::Cii::Serializer do
     expect(xml).to include('<ram:BasisQuantity unitCode="P1">100.00</ram:BasisQuantity>')
   end
 
+  it "serializes a line's allowances and charges (BG-27, BG-28) between its tax and its monetary summation" do
+    document.invoice_lines.first.allowance_charges = [
+      Xrechnung::AllowanceCharge.new(charge_indicator: true, reason: "10,00 % Umbauzuschlag", amount: 100),
+    ]
+
+    expect(xml.gsub(/>\s+</, "><")).to include(
+      "</ram:ApplicableTradeTax><ram:SpecifiedTradeAllowanceCharge>" \
+      "<ram:ChargeIndicator><udt:Indicator>true</udt:Indicator></ram:ChargeIndicator>" \
+      "<ram:ActualAmount>100.00</ram:ActualAmount><ram:Reason>10,00 % Umbauzuschlag</ram:Reason>" \
+      "</ram:SpecifiedTradeAllowanceCharge><ram:SpecifiedTradeSettlementLineMonetarySummation>"
+    )
+  end
+
   it "omits InvoiceReferencedDocument when the document has no billing reference" do
     expect(xml).not_to include("<ram:InvoiceReferencedDocument>")
   end
