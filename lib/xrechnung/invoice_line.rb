@@ -14,6 +14,11 @@ module Xrechnung
     #   @return [Xrechnung::Currency]
     member :line_extension_amount, type: Xrechnung::Currency
 
+    # @!attribute allowance_charges
+    #   The line's own allowances and charges (BG-27, BG-28).
+    #   @return [Array<Xrechnung::AllowanceCharge>]
+    member :allowance_charges, type: Array, default: []
+
     # @!attribute item
     #   @return [Xrechnung::Item]
     member :item, type: Xrechnung::Item
@@ -34,6 +39,7 @@ module Xrechnung
         xml.cbc :ID, id
         xml.cbc quantity, invoiced_quantity.amount_to_s, unitCode: invoiced_quantity.unit_code
         xml.cbc :LineExtensionAmount, *line_extension_amount.xml_args
+        allowance_charges.each { |allowance_charge| allowance_charge.to_xml(xml) }
         item&.to_xml(xml)
         price&.to_xml(xml)
       end
