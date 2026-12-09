@@ -3,8 +3,10 @@ module Xrechnung
     include MemberContainer
 
     # @!attribute id
-    #   @return [Integer]
-    member :id, type: Integer
+    #   The line identifier (BT-126), unique within the invoice. Any text, such as a position
+    #   number like "1.2.3".
+    #   @return [Integer, String]
+    member :id, type: [Integer, String]
 
     # @!attribute invoiced_quantity
     #   @return [Xrechnung::Quantity]

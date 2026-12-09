@@ -35,4 +35,10 @@ RSpec.describe Xrechnung::InvoiceLine do
       '<cbc:Amount currencyID="EUR">980.00</cbc:Amount></cac:AllowanceCharge><cac:Item>'
     )
   end
+
+  it "serializes a text line identifier (BT-126), such as a position number" do
+    line.id = "1.2.3"
+
+    expect(xml_of(line)).to include("<cac:InvoiceLine><cbc:ID>1.2.3</cbc:ID>")
+  end
 end
