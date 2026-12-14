@@ -32,6 +32,12 @@ module Xrechnung
     #   @return [Xrechnung::PayeeFinancialAccount]
     member :payee_financial_account, type: Xrechnung::PayeeFinancialAccount
 
+    # DIRECT DEBIT BG-19, required when payment_means_code is 59 (SEPA direct debit)
+    #
+    # @!attribute payment_mandate
+    #   @return [Xrechnung::PaymentMandate]
+    member :payment_mandate, type: Xrechnung::PaymentMandate, optional: true
+
     # noinspection RubyResolve
     # @param payment_due_date [Date] BT-9 of a credit note, which has no DueDate of its own
     def to_xml(xml, payment_due_date: nil)
@@ -41,6 +47,7 @@ module Xrechnung
       xml.cbc :InstructionNote, instruction_note if instruction_note
       xml.cbc :PaymentID, payment_id if payment_id
       payee_financial_account&.to_xml(xml)
+      payment_mandate&.to_xml(xml)
     end
   end
 end
