@@ -112,15 +112,14 @@ credit.billing_reference = Xrechnung::InvoiceDocumentReference.new(
 )
 credit.invoice_type_code = 381
 credit.due_date = nil
-credit.payment_means = nil
 
 File.write("credit-note.xml", credit.to_xml)
 ```
 
 The UBL serializer switches to `CreditNote`, `CreditNoteLine` and `CreditedQuantity`
-automatically. If you set a due date on a credit note, also supply `payment_means`.
-Otherwise `to_xml` raises `ArgumentError`. The example uses a shallow copy, so both
-documents share the same lines and totals.
+automatically. XRechnung requires `payment_means` on credit notes too, but `to_xml` only
+raises an `ArgumentError` for a missing one if a due date is set. The example uses a
+shallow copy, so both documents share the same payment details, lines and totals.
 
 ## Export CII XML
 
