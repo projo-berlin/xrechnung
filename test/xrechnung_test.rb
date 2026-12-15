@@ -25,9 +25,11 @@ describe Xrechnung do
     doc.contract_document_reference_id = "23871349"
     doc.project_reference_id           = "Bauvorhaben Glücksstraße 4"
 
-    doc.accounting_supplier_party = build_party
+    doc.accounting_supplier_party          = build_party
+    doc.accounting_supplier_party.endpoint = Xrechnung::Id.new("harry.hirsch@hhhtb.de", "EM")
 
     doc.accounting_customer_party = Xrechnung::Party.new(
+      endpoint:           Xrechnung::Id.new("manfred.mustermann@bauamt.de", "EM"),
       postal_address:     Xrechnung::PostalAddress.new(
         street_name:            "Malerweg 2",
         additional_street_name: "Hinterhof A",
@@ -60,6 +62,7 @@ describe Xrechnung do
         country_id:             "DE",
       ),
       party_tax_scheme: Xrechnung::PartyTaxScheme.new(
+        company_id:    "DE123456789",
         tax_scheme_id: "VAT",
       ),
       nested:           false,
@@ -92,9 +95,9 @@ describe Xrechnung do
       ),
       price:                 Xrechnung::Price.new(
         price_amount:     257.14,
-        base_quantity:    Xrechnung::Quantity.new(0, "XPP"),
+        base_quantity:    Xrechnung::Quantity.new(1, "XPP"),
         allowance_charge: Xrechnung::AllowanceCharge.new(
-          charge_indicator: true,
+          charge_indicator: false,
           amount:           0,
           base_amount:      257.14,
         ),
