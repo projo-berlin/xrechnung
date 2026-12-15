@@ -6,7 +6,9 @@ for ZUGFeRD or Factur-X workflows.
 
 ## Installation
 
-To use the API documented here, add this repository to your Gemfile and run `bundle install`.
+This is a fork of [digineo/xrechnung](https://github.com/digineo/xrechnung). The `xrechnung`
+gem on RubyGems is released from that repository and differs from the code documented here.
+To use this fork, add it to your Gemfile and run `bundle install`.
 
 ```ruby
 gem "xrechnung", github: "projo-berlin/xrechnung", branch: "master"
