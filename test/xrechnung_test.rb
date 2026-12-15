@@ -96,7 +96,7 @@ describe Xrechnung do
         price_amount:     257.14,
         base_quantity:    Xrechnung::Quantity.new(1, "XPP"),
         allowance_charge: Xrechnung::AllowanceCharge.new(
-          charge_indicator: true,
+          charge_indicator: false,
           amount:           0,
           base_amount:      257.14,
         ),

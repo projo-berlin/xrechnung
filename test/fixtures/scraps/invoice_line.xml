@@ -20,7 +20,7 @@
     <cbc:PriceAmount currencyID="EUR">1294.30</cbc:PriceAmount>
     <cbc:BaseQuantity unitCode="XPP">1.00</cbc:BaseQuantity>
     <cac:AllowanceCharge>
-      <cbc:ChargeIndicator>true</cbc:ChargeIndicator>
+      <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
       <cbc:Amount currencyID="EUR">0.00</cbc:Amount>
       <cbc:BaseAmount currencyID="EUR">1294.30</cbc:BaseAmount>
     </cac:AllowanceCharge>
