@@ -62,6 +62,7 @@ describe Xrechnung do
         country_id:             "DE",
       ),
       party_tax_scheme: Xrechnung::PartyTaxScheme.new(
+        company_id:    "DE123456789",
         tax_scheme_id: "VAT",
       ),
       nested:           false,
