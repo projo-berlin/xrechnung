@@ -131,8 +131,24 @@ To export the original invoice, append this line to the invoice example.
 File.write("invoice-cii.xml", Xrechnung::Cii::Serializer.new(doc).to_xml)
 ```
 
-The CII serializer is experimental. Some fields, including the delivery party and
-address, are omitted. Creating a PDF/A-3 file and embedding the XML are separate
+The CII serializer is experimental and silently omits some fields, including:
+
+- the SEPA direct debit mandate and debited account (`payment_mandate`)
+- party identifiers (`party_identification`), including the SEPA creditor identifier
+- the attachment in `additional_document_reference`
+- the tax representative
+- the delivery party and address
+
+Pass attachments to the serializer instead.
+
+```ruby
+attachments = [
+  { filename: "timesheet.pdf", name: "Timesheet", mime: "application/pdf", content: File.binread("timesheet.pdf") },
+]
+File.write("invoice-cii.xml", Xrechnung::Cii::Serializer.new(doc, attachments: attachments).to_xml)
+```
+
+Creating a PDF/A-3 file and embedding the XML are separate
 steps outside this gem.
 
 ## Validation and development
