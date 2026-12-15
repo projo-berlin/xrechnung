@@ -18,6 +18,6 @@ describe Xrechnung::Party do
   it "generates flat party" do
     party.nested = false
 
-    refute_includes to_xml(party), "<cbc:Party>"
+    refute_includes to_xml(party), "<cac:Party>"
   end
 end
