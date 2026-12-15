@@ -144,7 +144,7 @@ to run the Minitest suite. See the tests for examples of
 [attachments](test/xrechnung/additional_document_reference_test.rb) and
 [credit notes](test/xrechnung/credit_note_test.rb).
 
-With Java installed, run `bundle exec rake validator:run` to download the validator
+With Java 11 or newer installed, run `bundle exec rake validator:run` to download the validator
 and scenarios and check **all XML files directly under `test/fixtures/`**.
 To check the example invoice, copy `invoice.xml` into that directory first.
 Reports are written to `validator/results/`.
