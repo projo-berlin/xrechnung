@@ -26,6 +26,7 @@ namespace :validator do
       require "httparty"
 
       res = HTTParty.get(url, follow_redirects: true)
+      raise "Downloading #{url} failed with status #{res.code}" unless res.success?
 
       VALIDATOR_DIR.mkpath
       path.binwrite(res.body)
