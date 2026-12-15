@@ -4,6 +4,9 @@ Xrechnung is a Ruby gem for generating XRechnung invoices and credit notes as UB
 You can also export the same document as experimental Cross Industry Invoice (CII) XML
 for ZUGFeRD or Factur-X workflows.
 
+The output targets XRechnung 3.0. UBL invoices declare the XRechnung Extension profile,
+while UBL credit notes and CII documents declare the standard XRechnung profile.
+
 ## Installation
 
 This is a fork of [digineo/xrechnung](https://github.com/digineo/xrechnung). The `xrechnung`
