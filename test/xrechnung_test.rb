@@ -25,9 +25,11 @@ describe Xrechnung do
     doc.contract_document_reference_id = "23871349"
     doc.project_reference_id           = "Bauvorhaben Glücksstraße 4"
 
-    doc.accounting_supplier_party = build_party
+    doc.accounting_supplier_party          = build_party
+    doc.accounting_supplier_party.endpoint = Xrechnung::Id.new("harry.hirsch@hhhtb.de", "EM")
 
     doc.accounting_customer_party = Xrechnung::Party.new(
+      endpoint:           Xrechnung::Id.new("manfred.mustermann@bauamt.de", "EM"),
       postal_address:     Xrechnung::PostalAddress.new(
         street_name:            "Malerweg 2",
         additional_street_name: "Hinterhof A",
