@@ -1,44 +1,160 @@
 # Xrechnung
 
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/xrechnung`. To experiment with that code, run `bin/console` for an interactive prompt.
-
-TODO: Delete this and the text above, and describe your gem
+Xrechnung is a Ruby gem for generating XRechnung invoices and credit notes as UBL XML.
+You can also export the same document as experimental Cross Industry Invoice (CII) XML
+for ZUGFeRD or Factur-X workflows.
 
 ## Installation
 
-Add this line to your application's Gemfile:
+To use the API documented here, add this repository to your Gemfile and run `bundle install`.
 
 ```ruby
-gem 'xrechnung'
+gem "xrechnung", github: "projo-berlin/xrechnung", branch: "master"
 ```
 
-And then execute:
+## Create an invoice
 
-    $ bundle install
+This example bills one unit of planning work for €1,000 plus €190 VAT.
+Your application supplies the line amounts, tax breakdown and totals.
+Xrechnung writes those values to XML without calculating or reconciling them.
 
-Or install it yourself as:
+Save the example as `invoice.rb` and run `bundle exec ruby invoice.rb`.
+Replace the sample identifiers, addresses and payment details with your own data.
 
-    $ gem install xrechnung
+```ruby
+require "xrechnung"
 
-## Usage
+doc = Xrechnung::Document.new
+doc.id = "RE-2026-0042"
+doc.issue_date = Date.new(2026, 6, 15)
+doc.due_date = Date.new(2026, 7, 15)
+doc.invoice_type_code = 380
+doc.buyer_reference = "04011000-12345-34"
 
-TODO: Write usage instructions here
+doc.accounting_supplier_party = Xrechnung::Party.new(
+  endpoint: Xrechnung::Id.new("buero@example.de", "EM"),
+  postal_address: Xrechnung::PostalAddress.new(
+    street_name: "Architektenweg 1", city_name: "Berlin", postal_zone: "10115", country_id: "DE"
+  ),
+  party_identification: Xrechnung::PartyIdentification.new(id: "LIEF-1"),
+  party_legal_entity: Xrechnung::PartyLegalEntity.new(registration_name: "Musterbüro GmbH", company_id: "HRB 12345"),
+  contact: Xrechnung::Contact.new(name: "Anna Architekt", telephone: "+49 30 111111", electronic_mail: "anna@example.de"),
+  party_tax_scheme: Xrechnung::PartyTaxScheme.new(tax_scheme_id: "VAT", company_id: "DE123456789")
+)
 
-## Development
+doc.accounting_customer_party = Xrechnung::Party.new(
+  endpoint: Xrechnung::Id.new("rechnung@example.org", "EM"),
+  postal_address: Xrechnung::PostalAddress.new(
+    street_name: "Rathausstr. 5", city_name: "Berlin", postal_zone: "10178", country_id: "DE"
+  ),
+  party_legal_entity: Xrechnung::PartyLegalEntity.new(registration_name: "Bezirksamt Pankow"),
+  party_tax_scheme: Xrechnung::PartyTaxScheme.new(tax_scheme_id: "VAT", company_id: "DE987654321")
+)
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+doc.delivery = Xrechnung::Delivery.new(actual_delivery_date: Date.new(2026, 5, 31))
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and tags, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+doc.payment_means = Xrechnung::PaymentMeans.new(
+  payment_means_code: 58, payment_id: "RE-2026-0042",
+  payee_financial_account: Xrechnung::PayeeFinancialAccount.new(
+    id: "DE12500105170648489890", name: "Musterbüro GmbH", financial_institution_branch_id: "INGDDEFFXXX"
+  )
+)
+
+doc.tax_total = Xrechnung::TaxTotal.new(
+  tax_amount: Xrechnung::Currency::EUR(190),
+  tax_subtotals: [
+    Xrechnung::TaxSubtotal.new(
+      taxable_amount: Xrechnung::Currency::EUR(1000),
+      tax_amount: Xrechnung::Currency::EUR(190),
+      tax_category: Xrechnung::TaxCategory.new(id: "S", percent: 19, tax_scheme_id: "VAT")
+    ),
+  ]
+)
+
+doc.legal_monetary_total = Xrechnung::LegalMonetaryTotal.new(
+  line_extension_amount: 1000, tax_exclusive_amount: 1000, tax_inclusive_amount: 1190, payable_amount: 1190
+)
+
+doc.invoice_lines = [
+  Xrechnung::InvoiceLine.new(
+    id: 1,
+    invoiced_quantity: Xrechnung::Quantity.new(1, "C62"),
+    line_extension_amount: 1000,
+    item: Xrechnung::Item.new(
+      description: "Architektenleistung Leistungsphase 5",
+      name: "Planungsleistung",
+      commodity_classification: nil,
+      classified_tax_category: Xrechnung::TaxCategory.new(id: "S", percent: 19, tax_scheme_id: "VAT")
+    ),
+    price: Xrechnung::Price.new(price_amount: 1000, base_quantity: Xrechnung::Quantity.new(1, "C62"))
+  ),
+]
+
+File.write("invoice.xml", doc.to_xml)
+```
+
+`Document#to_xml` returns a string. Use `doc.to_xml(indent: 0)` for compact XML.
+The defaults are invoice type `380` and currency `EUR`. Supply dates as Ruby
+`Date` objects and monetary amounts in currency units, so `Xrechnung::Currency::EUR(190)`
+represents €190.00.
+
+## Create a credit note
+
+Use the same document structure and set `invoice_type_code` to `381`.
+For a full credit of the example invoice, append the following code to `invoice.rb`.
+
+```ruby
+credit = doc.dup
+credit.id = "GS-2026-0042"
+credit.issue_date = Date.new(2026, 6, 20)
+credit.billing_reference = Xrechnung::InvoiceDocumentReference.new(
+  id: doc.id, issue_date: doc.issue_date
+)
+credit.invoice_type_code = 381
+credit.due_date = nil
+credit.payment_means = nil
+
+File.write("credit-note.xml", credit.to_xml)
+```
+
+The UBL serializer switches to `CreditNote`, `CreditNoteLine` and `CreditedQuantity`
+automatically. If you set a due date on a credit note, also supply `payment_means`.
+Otherwise `to_xml` raises `ArgumentError`. The example uses a shallow copy, so both
+documents share the same lines and totals.
+
+## Export CII XML
+
+To export the original invoice, append this line to the invoice example.
+
+```ruby
+File.write("invoice-cii.xml", Xrechnung::Cii::Serializer.new(doc).to_xml)
+```
+
+The CII serializer is experimental. Some fields, including the delivery party and
+address, are omitted. Creating a PDF/A-3 file and embedding the XML are separate
+steps outside this gem.
+
+## Validation and development
+
+Generating XML does not check all XRechnung business rules. Validate the output
+against the profile required by your recipient before sending it.
+
+From a checkout, run `bin/setup` to install dependencies and `bundle exec rake test`
+to run the Minitest suite. See the tests for examples of
+[SEPA direct debit](test/xrechnung/payment_means_test.rb),
+[attachments](test/xrechnung/additional_document_reference_test.rb) and
+[credit notes](test/xrechnung/credit_note_test.rb).
+
+With Java installed, run `bundle exec rake validator:run` to download the validator
+and scenarios and check **all XML files directly under `test/fixtures/`**.
+To check the example invoice, copy `invoice.xml` into that directory first.
+Reports are written to `validator/results/`.
 
 ## Contributing
 
-Bug reports and pull requests are welcome on GitHub at https://github.com/digineo/xrechnung. This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [code of conduct](https://github.com/digineo/xrechnung/blob/master/CODE_OF_CONDUCT.md).
-
+Issues and pull requests are welcome on [GitHub](https://github.com/projo-berlin/xrechnung).
+Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
-The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
-
-## Code of Conduct
-
-Everyone interacting in the Xrechnung project's codebases, issue trackers, chat rooms and mailing lists is expected to follow the [code of conduct](https://github.com/digineo/xrechnung/blob/master/CODE_OF_CONDUCT.md).
+[MIT](LICENSE.txt)
