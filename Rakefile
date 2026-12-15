@@ -1,10 +1,14 @@
 require "pathname"
 require "bundler/gem_tasks"
-require "rspec/core/rake_task"
+require "rake/testtask"
 
-RSpec::Core::RakeTask.new(:spec)
+Rake::TestTask.new(:test) do |t|
+  t.libs << "test"
+  t.pattern = "test/**/*_test.rb"
+  t.warning = false
+end
 
-task :default => :spec
+task :default => :test
 
 namespace :validator do
   VALIDATOR_SOURCES = {
@@ -45,7 +49,7 @@ namespace :validator do
 
   desc "Run validator on test fixtures"
   task run: :download do
-    fixtures  = Pathname.new(__dir__).join("spec/fixtures/*.xml")
+    fixtures  = Pathname.new(__dir__).join("test/fixtures/*.xml")
     output    = Pathname.new(__dir__).join("validator/results").tap(&:mkpath)
     tool      = VALIDATOR_SOURCES[:tool][:filename]
     scenarios = VALIDATOR_SOURCES[:scenarios][:filename]

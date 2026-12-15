@@ -48,7 +48,7 @@ Layout/HashAlignment:
 
 Layout/LineLength:
   Exclude:
-    - spec/**/*.rb
+    - test/**/*.rb
     - config/**/*.rb
     - app/lib/cleanup.rb
     - app/lib/takedown.rb
@@ -170,11 +170,11 @@ Lint/UnreachableLoop:
 
 Metrics/AbcSize:
   Exclude:
-    - spec/**/*.rb
+    - test/**/*.rb
 
 Metrics/BlockLength:
   Exclude:
-    - spec/**/*.rb
+    - test/**/*.rb
     - config/**/*.rb
 
 Metrics/MethodLength:
@@ -343,33 +343,3 @@ Style/TrailingCommaInArrayLiteral:
 
 Style/TrailingCommaInHashLiteral:
   EnforcedStyleForMultiline: comma
-
-require:
-  - rubocop-rspec
-
-RSpec/AnyInstance:
-  Enabled: false
-
-RSpec/ContextWording:
-  Enabled: false
-
-RSpec/DescribedClass:
-  Enabled: false
-
-RSpec/DescribeClass:
-  Exclude:
-  - 'spec/features/**/*.rb'
-
-RSpec/ExampleLength:
-  Max: 30
-
-RSpec/ImplicitSubject:
-  Enabled: false
-
-RSpec/MultipleExpectations:
-  Max: 5
-  Exclude:
-  - 'spec/features/**/*.rb'
-
-RSpec/NestedGroups:
-  Max: 6
