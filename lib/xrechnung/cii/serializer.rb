@@ -208,6 +208,8 @@ module Xrechnung
             end
           end
 
+          @doc.allowance_charges.each { |allowance_charge| header_allowance_charge(xml, allowance_charge) }
+
           if @doc.payment_terms_note.present? || @doc.due_date
             xml.ram :SpecifiedTradePaymentTerms do
               xml.ram :Description, @doc.payment_terms_note if @doc.payment_terms_note.present?
@@ -224,10 +226,25 @@ module Xrechnung
         end
       end
 
+      # BG-20 DOCUMENT LEVEL ALLOWANCES / BG-21 DOCUMENT LEVEL CHARGES
+      def header_allowance_charge(xml, allowance_charge)
+        xml.ram :SpecifiedTradeAllowanceCharge do
+          xml.ram :ChargeIndicator do
+            xml.udt :Indicator, allowance_charge.charge_indicator
+          end
+          xml.ram :BasisAmount, allowance_charge.base_amount.value_to_s if allowance_charge.base_amount
+          xml.ram :ActualAmount, allowance_charge.amount.value_to_s
+          xml.ram :ReasonCode, allowance_charge.reason_code if allowance_charge.reason_code
+          xml.ram :Reason, allowance_charge.reason if allowance_charge.reason
+          line_trade_tax(xml, allowance_charge.tax_category, tag: :CategoryTradeTax)
+        end
+      end
+
       # BG-3 PRECEDING INVOICE REFERENCE (BT-25, BT-26), e.g. the invoice a credit note
-      # (381) cancels. Must follow the monetary summation in the CII sequence.
+      # (381) cancels. Must follow the monetary summation in the CII sequence, which
+      # allows only one.
       def invoice_referenced_document(xml)
-        reference = @doc.billing_reference
+        reference = @doc.billing_references.first
         return unless reference
 
         xml.ram :InvoiceReferencedDocument do
@@ -282,6 +299,8 @@ module Xrechnung
         tax_total = @doc.tax_total
         xml.ram :SpecifiedTradeSettlementHeaderMonetarySummation do
           xml.ram :LineTotalAmount, total.line_extension_amount&.value_to_s
+          xml.ram :ChargeTotalAmount, total.charge_total_amount.value_to_s if total.charge_total_amount
+          xml.ram :AllowanceTotalAmount, total.allowance_total_amount.value_to_s if total.allowance_total_amount
           xml.ram :TaxBasisTotalAmount, total.tax_exclusive_amount&.value_to_s
           if tax_total
             xml.ram :TaxTotalAmount, tax_total.tax_amount.value_to_s, currencyID: tax_total.tax_amount.currency_id
@@ -353,11 +372,11 @@ module Xrechnung
         end
       end
 
-      # Per-line VAT category (BG-30)
-      def line_trade_tax(xml, category)
+      # Per-line VAT category (BG-30), or a document allowance's or charge's (BT-95, BT-102)
+      def line_trade_tax(xml, category, tag: :ApplicableTradeTax)
         return unless category
 
-        xml.ram :ApplicableTradeTax do
+        xml.ram tag do
           xml.ram :TypeCode, "VAT"
           xml.ram :CategoryCode, category.id
           xml.ram :RateApplicablePercent, format("%.2f", category.percent)

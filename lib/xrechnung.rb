@@ -207,9 +207,14 @@ module Xrechnung
     #   @return [String]
     member :buyer_reference, type: String
 
-    # @!attribute billing_reference
-    #   @return [Xrechnung::InvoiceDocumentReference]
-    member :billing_reference, type: Xrechnung::InvoiceDocumentReference, optional: true
+    # PRECEDING INVOICE REFERENCE BG-3
+    #
+    # The invoices this one refers to, such as the invoice a credit note cancels or the
+    # earlier invoices a final invoice deducts. CII takes only the first.
+    #
+    # @!attribute billing_references
+    #   @return [Array<Xrechnung::InvoiceDocumentReference>]
+    member :billing_references, type: Array, default: []
 
     # Contract reference BT-12
     #
@@ -255,6 +260,12 @@ module Xrechnung
     # @!attribute payment_terms_note
     #   @return [String]
     member :payment_terms_note, type: String
+
+    # DOCUMENT LEVEL ALLOWANCES BG-20 / DOCUMENT LEVEL CHARGES BG-21
+    #
+    # @!attribute allowance_charges
+    #   @return [Array<Xrechnung::AllowanceCharge>]
+    member :allowance_charges, type: Array, default: []
 
     # VAT BREAKDOWN BG-23
     #
@@ -358,9 +369,9 @@ module Xrechnung
           end
         end
 
-        unless members[:billing_reference][:optional] && billing_reference.nil?
+        billing_references.each do |billing_reference|
           xml.cac :BillingReference do
-            billing_reference&.to_xml(xml)
+            billing_reference.to_xml(xml)
           end
         end
 
@@ -421,6 +432,8 @@ module Xrechnung
             xml.cbc :Note, payment_terms_note
           end
         end
+
+        allowance_charges.each { |allowance_charge| allowance_charge.to_xml(xml) }
 
         unless tax_total.blank?
           xml.cac :TaxTotal do

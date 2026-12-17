@@ -170,12 +170,56 @@ describe Xrechnung::Cii::Serializer do
   describe "with a billing reference (BG-3)" do
     before do
       document.invoice_type_code = 381
-      document.billing_reference = Xrechnung::InvoiceDocumentReference.new(id: "RE-2026-0041", issue_date: Date.new(2026, 5, 20))
+      document.billing_references = [Xrechnung::InvoiceDocumentReference.new(id: "RE-2026-0041", issue_date: Date.new(2026, 5, 20))]
     end
 
     it "serializes the preceding invoice after the monetary summation" do
       assert_match(
         %r{</ram:SpecifiedTradeSettlementHeaderMonetarySummation>\s*<ram:InvoiceReferencedDocument>\s*<ram:IssuerAssignedID>RE-2026-0041</ram:IssuerAssignedID>\s*<ram:FormattedIssueDateTime>\s*<qdt:DateTimeString format="102">20260520</qdt:DateTimeString>},
+        xml
+      )
+    end
+  end
+
+  it "states only the first preceding invoice, as CII allows one InvoiceReferencedDocument" do
+    document.billing_references = [
+      Xrechnung::InvoiceDocumentReference.new(id: "AR-001", issue_date: Date.new(2026, 3, 31)),
+      Xrechnung::InvoiceDocumentReference.new(id: "AR-002", issue_date: Date.new(2026, 4, 30)),
+    ]
+
+    assert_equal 1, xml.scan("<ram:InvoiceReferencedDocument>").size
+    assert_includes xml, "<ram:IssuerAssignedID>AR-001</ram:IssuerAssignedID>"
+  end
+
+  describe "with a document allowance (BG-20)" do
+    before do
+      document.allowance_charges = [
+        Xrechnung::AllowanceCharge.new(
+          charge_indicator: false, reason: "Sicherheitseinbehalt", amount: 100,
+          tax_category: Xrechnung::TaxCategory.new(id: "S", percent: 19),
+        ),
+      ]
+      document.legal_monetary_total = Xrechnung::LegalMonetaryTotal.new(
+        line_extension_amount: 1000, allowance_total_amount: 100, tax_exclusive_amount: 900,
+        tax_inclusive_amount: 1071, payable_amount: 1071
+      )
+    end
+
+    it "serializes it with its VAT category between the VAT breakdown and the payment terms" do
+      assert_includes(
+        xml.gsub(/>\s+</, "><"),
+        "</ram:ApplicableTradeTax><ram:SpecifiedTradeAllowanceCharge>" \
+        "<ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator>" \
+        "<ram:ActualAmount>100.00</ram:ActualAmount><ram:Reason>Sicherheitseinbehalt</ram:Reason>" \
+        "<ram:CategoryTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>S</ram:CategoryCode>" \
+        "<ram:RateApplicablePercent>19.00</ram:RateApplicablePercent></ram:CategoryTradeTax>" \
+        "</ram:SpecifiedTradeAllowanceCharge><ram:SpecifiedTradePaymentTerms>"
+      )
+    end
+
+    it "states the allowance total (BT-107) between the line total and the tax basis" do
+      assert_match(
+        %r{<ram:LineTotalAmount>1000\.00</ram:LineTotalAmount>\s*<ram:AllowanceTotalAmount>100\.00</ram:AllowanceTotalAmount>\s*<ram:TaxBasisTotalAmount>900\.00</ram:TaxBasisTotalAmount>},
         xml
       )
     end

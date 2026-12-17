@@ -18,9 +18,9 @@ describe Xrechnung do
     doc.buyer_reference          = "9900 0000 - 1234 56 - 23"
     doc.purchase_order_reference = "0815-99-1"
 
-    doc.billing_reference            = Xrechnung::InvoiceDocumentReference.new
-    doc.billing_reference.id         = "Vorangegangene Rechnung 23423"
-    doc.billing_reference.issue_date = Date.new(2020, 4, 23)
+    doc.billing_references = [
+      Xrechnung::InvoiceDocumentReference.new(id: "Vorangegangene Rechnung 23423", issue_date: Date.new(2020, 4, 23)),
+    ]
 
     doc.contract_document_reference_id = "23871349"
     doc.project_reference_id           = "Bauvorhaben Glücksstraße 4"
@@ -114,6 +114,41 @@ describe Xrechnung do
 
   it "omits tag if attribute is set to optional" do
     refute_includes doc.to_xml, "<cac:BillingReference"
+  end
+
+  it "states each preceding invoice (BG-3)" do
+    doc.billing_references = [
+      Xrechnung::InvoiceDocumentReference.new(id: "AR-001", issue_date: Date.new(2026, 3, 31)),
+      Xrechnung::InvoiceDocumentReference.new(id: "AR-002", issue_date: Date.new(2026, 4, 30)),
+    ]
+
+    assert_includes(
+      doc.to_xml(indent: 0),
+      "<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>AR-001</cbc:ID><cbc:IssueDate>2026-03-31</cbc:IssueDate>" \
+      "</cac:InvoiceDocumentReference></cac:BillingReference>" \
+      "<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>AR-002</cbc:ID><cbc:IssueDate>2026-04-30</cbc:IssueDate>" \
+      "</cac:InvoiceDocumentReference></cac:BillingReference>"
+    )
+  end
+
+  it "states a document allowance (BG-20) with its VAT category between the payment terms and the VAT" do
+    doc.payment_terms_note = "Zahlbar in 30 Tagen"
+    doc.allowance_charges = [
+      Xrechnung::AllowanceCharge.new(
+        charge_indicator: false, reason: "Sicherheitseinbehalt", amount: 5000,
+        tax_category: Xrechnung::TaxCategory.new(id: "S", percent: 19),
+      ),
+    ]
+    doc.tax_total = Xrechnung::TaxTotal.new(tax_amount: Xrechnung::Currency::EUR(0), tax_subtotals: [])
+
+    assert_includes(
+      doc.to_xml(indent: 0),
+      "</cac:PaymentTerms><cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator>" \
+      "<cbc:AllowanceChargeReason>Sicherheitseinbehalt</cbc:AllowanceChargeReason>" \
+      '<cbc:Amount currencyID="EUR">5000.00</cbc:Amount>' \
+      "<cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19.00</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>" \
+      "</cac:TaxCategory></cac:AllowanceCharge><cac:TaxTotal>"
+    )
   end
 
   it "omits tax_representative_party" do
