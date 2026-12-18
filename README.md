@@ -112,9 +112,9 @@ For a full credit of the example invoice, append the following code to `invoice.
 credit = doc.dup
 credit.id = "GS-2026-0042"
 credit.issue_date = Date.new(2026, 6, 20)
-credit.billing_reference = Xrechnung::InvoiceDocumentReference.new(
-  id: doc.id, issue_date: doc.issue_date
-)
+credit.billing_references = [
+  Xrechnung::InvoiceDocumentReference.new(id: doc.id, issue_date: doc.issue_date),
+]
 credit.invoice_type_code = 381
 credit.due_date = nil
 
@@ -141,6 +141,7 @@ The CII serializer is experimental and silently omits some fields, including:
 - the attachment in `additional_document_reference`
 - the tax representative
 - the delivery party and address
+- every preceding invoice in `billing_references` but the first, as CII allows only one
 
 Pass attachments to the serializer instead.
 
