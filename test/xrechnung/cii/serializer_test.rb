@@ -245,6 +245,22 @@ describe Xrechnung::Cii::Serializer do
     end
   end
 
+  describe "with a rounding amount (BT-114)" do
+    before do
+      document.legal_monetary_total = Xrechnung::LegalMonetaryTotal.new(
+        line_extension_amount: 1000, tax_exclusive_amount: 1000, tax_inclusive_amount: 1190.01,
+        payable_rounding_amount: -0.01, payable_amount: 1190
+      )
+    end
+
+    it "serializes it immediately before GrandTotalAmount" do
+      assert_match(
+        %r{</ram:TaxTotalAmount>\s*<ram:RoundingAmount>-0\.01</ram:RoundingAmount>\s*<ram:GrandTotalAmount>1190\.01</ram:GrandTotalAmount>},
+        xml
+      )
+    end
+  end
+
   it "maps the IBAN/BIC payment means" do
     assert_includes xml, "<ram:IBANID>DE12500105170648489890</ram:IBANID>"
     assert_includes xml, "<ram:BICID>INGDDEFFXXX</ram:BICID>"

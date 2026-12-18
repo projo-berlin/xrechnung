@@ -305,6 +305,8 @@ module Xrechnung
           if tax_total
             xml.ram :TaxTotalAmount, tax_total.tax_amount.value_to_s, currencyID: tax_total.tax_amount.currency_id
           end
+          # BT-114, optional. CII places it immediately before the grand total.
+          xml.ram :RoundingAmount, total.payable_rounding_amount.value_to_s if total.payable_rounding_amount
           xml.ram :GrandTotalAmount, total.tax_inclusive_amount&.value_to_s
           # BT-113, optional. Must precede DuePayableAmount in the CII sequence, and is
           # required whenever BT-115 < BT-112, or BR-CO-16 fails.
