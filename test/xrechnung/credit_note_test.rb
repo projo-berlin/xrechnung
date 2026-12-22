@@ -11,7 +11,7 @@ describe Xrechnung::Document do
     doc.invoice_type_code = invoice_type_code
     doc.buyer_reference = "04011000-12345-34"
     doc.project_reference_id = "P-2026-01"
-    doc.billing_reference = Xrechnung::InvoiceDocumentReference.new(id: "RE-2026-0042", issue_date: Date.new(2026, 6, 15))
+    doc.billing_references = [Xrechnung::InvoiceDocumentReference.new(id: "RE-2026-0042", issue_date: Date.new(2026, 6, 15))]
 
     doc.accounting_supplier_party = Xrechnung::Party.new(
       postal_address: Xrechnung::PostalAddress.new(
